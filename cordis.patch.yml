@@ -1,0 +1,6 @@
+# Bundle patch for dsh-qianfan: one provider route named `qianfan`.
+# The loader resolves `name` against the profile's node_modules, where the
+# plugin manager links this package when the bundle is installed.
+- insert:
+    - id: qianfan
+      name: dsh-qianfan
