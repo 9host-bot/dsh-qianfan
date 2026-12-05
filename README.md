@@ -4,7 +4,7 @@ Baidu Qianfan (百度千帆) Token Plan provider for [DeepSeek Harness](https://
 
 Qianfan's Token Plan gateway is OpenAI-compatible, and this plugin wires it into DSH properly: one provider route per account, a curated model catalog, vision and thinking-effort metadata, streaming text/reasoning/tool calls, usage accounting, and a settings page in the GUI.
 
-> Unofficial plugin. 百度千帆 and 文心 are trademarks of Baidu; this project is not affiliated with or endorsed by Baidu.
+> Unofficial plugin. 百度千帆 and 文心 are trademarks of Baidu; this project is not affiliated with or endorsed by Baidu. The Qianfan mark in `assets/` is Baidu's trademark, used nominatively and solely to identify the service this plugin connects to.
 
 ## Features
 
