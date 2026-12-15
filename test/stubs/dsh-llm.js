@@ -10,6 +10,5 @@ export class LlmError extends Error {
 }
 export class LlmAdapter {}
 export function attributionHeaders(identity) { return { 'user-agent': 'test/0' } }
-export function assertUsableApiKey(raw) { if (typeof raw !== 'string' || raw.trim().length === 0) throw new LlmError('bad key', 'INVALID_CREDENTIAL'); return raw.trim() }
-export function isContextWindowExceededError(detail) { const t = JSON.stringify(detail ?? {}); return /context length|context window|too long/i.test(t) }
-export function isQuotaExceededError(detail) { const t = JSON.stringify(detail ?? {}); return /quota|insufficient/i.test(t) }
+export function isContextWindowExceededError(detail) { return typeof detail === 'string' && /context length|context window|too long/i.test(detail) }
+export function isQuotaExceededError(detail) { return typeof detail === 'string' && /quota|insufficient/i.test(detail) }

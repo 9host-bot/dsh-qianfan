@@ -2,6 +2,8 @@
 
 把百度千帆 Token Plan 接入 [DeepSeek Harness](https://github.com/deepseek-ai/dsh)。主说明见 [README.md](README.md)，此处是与中文用户相关的要点。
 
+兼容 DeepSeek Harness `0.3.0-rc.2` 及后续 `0.3.x` 版本。
+
 > 非官方插件。百度千帆、文心为百度商标；本项目与百度无隶属或背书关系。`assets/` 中的千帆标识为百度商标，仅以指称方式用于标明本插件所接入的服务。
 
 ## 做了什么

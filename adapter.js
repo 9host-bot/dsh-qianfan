@@ -195,7 +195,7 @@ function retryAfterMs(headers) {
   const raw = headers?.get?.('retry-after')
   if (!raw) return undefined
   const seconds = Number.parseFloat(raw)
-  return Number.isFinite(seconds) && seconds >= 0 ? Math.round(seconds * 1000) : undefined
+  return Number.isFinite(seconds) && seconds > 0 ? Math.round(seconds * 1000) : undefined
 }
 
 /** Parse an error body without letting malformed JSON mask the status code. */
@@ -543,12 +543,16 @@ export class QianfanAdapter extends LlmAdapter {
     const detail = body?.error ?? body
     const message = textOf(detail?.message) || textOf(body?.message) || `qianfan HTTP ${String(status)}`
     const type = textOf(detail?.type) || textOf(detail?.code)
-    const requestId = response.headers.get('x-request-id') ?? response.headers.get('x-bd-requestid') ?? undefined
+    const headerId = response.headers.get('x-request-id') ?? response.headers.get('x-bd-requestid')
+    const requestId = typeof headerId === 'string' && headerId.length > 0 ? headerId : undefined
     const options = { status, requestId, providerRetryAfterMs: retryAfterMs(response.headers) }
+    // DSH >= 0.3.0-rc.2 expects the classifier to receive provider
+    // code/type/message text joined into one string, not a parsed object.
+    const detailText = [type, message, raw].filter(text => typeof text === 'string' && text.length > 0).join(' ')
     if (status === 401 || status === 403 || type === 'authentication_error') return new LlmError(message, 'AUTH', options)
-    if (status === 402 || isQuotaExceededError(detail)) return new LlmError(message, 'QUOTA', options)
+    if (status === 402 || isQuotaExceededError(detailText)) return new LlmError(message, 'QUOTA', options)
     if (status === 429) return new LlmError(message, 'RATE_LIMIT', options)
-    if (isContextWindowExceededError(detail)) return new LlmError(message, 'CONTEXT_WINDOW_EXCEEDED', options)
+    if (isContextWindowExceededError(detailText)) return new LlmError(message, 'CONTEXT_WINDOW_EXCEEDED', options)
     if (status === 400 || status === 413 || status === 422 || type === 'invalid_request_error') {
       return new LlmError(message, 'INVALID_REQUEST', options)
     }

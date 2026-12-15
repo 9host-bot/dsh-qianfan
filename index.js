@@ -21,7 +21,7 @@
 
 import { readFile } from 'node:fs/promises'
 import Schema from '@deepseek-ai/schemastery'
-import { LlmError, assertUsableApiKey } from '@deepseek-ai/dsh-llm'
+import { LlmError } from '@deepseek-ai/dsh-llm'
 import { QianfanAdapter } from './adapter.js'
 import {
   CATALOG,
@@ -45,6 +45,22 @@ const ENV_REFS = ['QIANFAN_API_KEY', 'BAIDU_API_KEY']
 
 /** Upper bound so a runaway settings document cannot register 500 routes. */
 const MAX_ACCOUNTS = 8
+
+/**
+ * Validate one supplied API key for HTTP header transport: trimmed, non-empty,
+ * printable ASCII only. DSH >= 0.3.0-rc.2 removed the old dsh-llm helper, so
+ * the plugin keeps the same rules locally instead of depending on that export.
+ */
+function assertUsableApiKey(raw, source) {
+  const value = String(raw ?? '').trim()
+  if (value.length === 0) {
+    throw new LlmError(`百度千帆 API 密钥为空（${source}）`, 'MISSING_CREDENTIAL')
+  }
+  if (/[^\x21-\x7E]/.test(value)) {
+    throw new LlmError(`百度千帆 API 密钥含无法放进 HTTP 头的字符（${source}）`, 'INVALID_CREDENTIAL')
+  }
+  return value
+}
 
 export const inject = ['llm']
 
@@ -195,14 +211,14 @@ export function apply(ctx, config) {
   /** Default account key: config first, then the credential store, then env. */
   async function fallbackApiKey() {
     const credentials = ctx.get('credentials')
-    const stored = credentials?.resolve?.(CREDENTIAL_REF)?.value
+    const stored = (await credentials?.resolve?.(CREDENTIAL_REF))?.value
     if (typeof stored === 'string' && stored.trim().length > 0) {
-      return assertUsableApiKey(stored.trim(), 'dsh-qianfan', `credentials:${CREDENTIAL_REF}`)
+      return assertUsableApiKey(stored.trim(), `credentials:${CREDENTIAL_REF}`)
     }
     for (const name of ENV_REFS) {
       const value = process.env[name]
       if (typeof value === 'string' && value.trim().length > 0) {
-        return assertUsableApiKey(value.trim(), 'dsh-qianfan', `env:${name}`)
+        return assertUsableApiKey(value.trim(), `env:${name}`)
       }
     }
     return ''
@@ -218,7 +234,7 @@ export function apply(ctx, config) {
     }
     const account = accounts[index]
     const key = account.apiKey.length > 0
-      ? assertUsableApiKey(account.apiKey, 'dsh-qianfan', `account:${account.id}`)
+      ? assertUsableApiKey(account.apiKey, `account:${account.id}`)
       : index === 0
         ? await fallbackApiKey()
         : ''
@@ -269,7 +285,7 @@ export function apply(ctx, config) {
 
   let routeHandle = null
   let directoryHandle = null
-  const discoveryHandles = new Map()
+  let discoveryHandle = null
 
   function syncProviders() {
     const accounts = readAccounts()
@@ -290,27 +306,24 @@ export function apply(ctx, config) {
     if (directoryHandle === null) directoryHandle = ctx.llm.registerConfigurableProviders(entries)
     else directoryHandle.replace(entries)
 
-    for (const [provider, dispose] of discoveryHandles) {
-      if (ids.includes(provider)) continue
-      dispose()
-      discoveryHandles.delete(provider)
-    }
-    for (const provider of ids) {
-      if (discoveryHandles.has(provider)) continue
-      discoveryHandles.set(provider, ctx.llm.registerModelDiscovery(provider, async () => CATALOG.map(entry => ({
+    // DSH >= 0.3.0-rc.2 keys model discovery by settings namespace rather
+    // than by provider route, so one registration serves every account route.
+    if (discoveryHandle === null) {
+      discoveryHandle = ctx.llm.registerModelDiscovery(PROVIDER, async () => CATALOG.map(entry => ({
         id: entry.id,
         name: entry.name,
         ...(entry.contextWindow === undefined ? {} : { contextWindow: entry.contextWindow }),
         ...(entry.maxTokens === undefined ? {} : { maxTokens: entry.maxTokens }),
-      }))))
+        inputModalities: entry.vision === true ? ['text', 'image'] : ['text'],
+      })))
     }
   }
 
   ctx.effect(() => {
     syncProviders()
     return () => {
-      for (const dispose of discoveryHandles.values()) dispose()
-      discoveryHandles.clear()
+      discoveryHandle?.()
+      discoveryHandle = null
       directoryHandle?.()
       routeHandle?.()
       directoryHandle = null

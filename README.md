@@ -19,7 +19,7 @@ Qianfan's Token Plan gateway is OpenAI-compatible, and this plugin wires it into
 
 ## Requirements
 
-- DSH `>=0.2.1-rc.5 <0.3.0`, or a `0.3.0-rc.x` build.
+- DSH `0.3.0-rc.2` and later `0.3.x` builds (verified on `0.3.0-rc.2`).
 - A Qianfan Token Plan subscription and its API key (千帆控制台 → Token Plan → 我的订阅).
 
 ## Install

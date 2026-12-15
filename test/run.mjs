@@ -132,6 +132,12 @@ try {
   for await (const chunk of adapterFor().stream({ provider: 'qianfan', model: 'glm-5.3', messages })) void chunk
 } catch (error) { console.log('429 ERROR', error.code, error.providerRetryAfterMs) }
 
+// 400 with context-length wording maps to CONTEXT_WINDOW_EXCEEDED
+globalThis.fetch = fakeFetch(new Response(JSON.stringify({ error: { message: 'maximum context length exceeded', type: 'invalid_request_error' } }), { status: 400, headers: { 'content-type': 'application/json' } }))
+try {
+  for await (const chunk of adapterFor().stream({ provider: 'qianfan', model: 'glm-5.3', messages })) void chunk
+} catch (error) { console.log('CONTEXT ERROR', error.code) }
+
 // missing key
 try {
   const adapter = new QianfanAdapter({
