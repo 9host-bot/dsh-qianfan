@@ -12,8 +12,8 @@
 - **两种接入点**：个人版 `https://qianfan.baidubce.com/v2/tokenplan/personal`、企业版 `https://qianfan.baidubce.com/v2/tokenplan/team`，设置页一键切换。
 - **多账号**：最多 8 个账号，各自独立的密钥、接入点、模型清单。第 1 个账号是 provider `qianfan`（显示名「百度千帆」），第 *n* 个是 `qianfan-< slug >`，所以在模型选择器里切账号就是切 provider。
 - **自动容灾**：某账号额度用尽、被限流或密钥失效时，在吐出第一个 token 之前换到下一个有密钥的账号；被拒的账号冷却 5 分钟（可配置）。
-- **模型目录**：17 个模型（DeepSeek-V4、ERNIE、Qwen3.5、GLM、Kimi、InternVL3），上下文长度与最大输出取自百度公开模型列表，视觉模型额外声明 `inputModalities`。目录外的新 ID 照常可用，只是不带上下文/视觉/思考元数据。
-- **思考档位**：百度文档标为深度思考的模型会显示 low/medium/high 档位选择，适配器按 `reasoning_effort` 原样下发。
+- **模型目录**：18 个模型（DeepSeek-V4、ERNIE、MiniMax、Qwen3.5、GLM、Kimi、InternVL3），上下文长度与最大输出取自百度公开模型列表，视觉模型额外声明 `inputModalities`。目录外的新 ID 照常可用，只是不带上下文/视觉/思考元数据。
+- **思考档位**：百度文档标为深度思考的模型会带思考标记；其中支持 `reasoning_effort` 的模型提供档位选择，适配器按所选值下发，未声明档位的思考模型使用服务端默认行为。
 - **设置即时生效**：增删/排序账号、改密钥与接入点、选模型后立即生效——provider 路由与模型目录就地重新注册，不用重启。
 - **密钥留在 DSH**：密钥存为 profile 配置里的 secret 字段，不回显给浏览器，也只会发给你配置的千帆接入点。
 

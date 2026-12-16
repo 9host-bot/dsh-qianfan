@@ -308,10 +308,10 @@ export class QianfanAdapter extends LlmAdapter {
     if (typeof maxTokens === 'number' && maxTokens > 0) body.max_tokens = maxTokens
     if (globals.sendTemperature !== false && typeof options.temperature === 'number') body.temperature = options.temperature
     if (typeof options.stop === 'string') body.stop = options.stop
-    const thinkingModel = describeModel(options.model).thinking
-    if (thinkingModel && globals.sendReasoningEffort !== false && typeof options.reasoningEffort === 'string' && options.reasoningEffort !== 'off') {
-      // Qianfan accepts the OpenAI values (low/medium/high/max) for the models
-      // its model list marks as deep-thinking; `off` simply omits the field.
+    const known = describeModel(options.model)
+    if (known.efforts !== undefined && globals.sendReasoningEffort !== false && typeof options.reasoningEffort === 'string' && options.reasoningEffort !== 'off') {
+      // Only models the deep-thinking guide documents as accepting
+      // reasoning_effort carry `efforts`; `off` simply omits the field.
       body.reasoning_effort = options.reasoningEffort
     }
     const payload = JSON.stringify(body)

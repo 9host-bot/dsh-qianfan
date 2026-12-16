@@ -12,8 +12,8 @@ Qianfan's Token Plan gateway is OpenAI-compatible, and this plugin wires it into
 - **Two endpoints out of the box.** Personal `https://qianfan.baidubce.com/v2/tokenplan/personal` and team `https://qianfan.baidubce.com/v2/tokenplan/team`, one click each in the settings page.
 - **Multi-account.** Up to 8 accounts, each with its own key, endpoint, and model list. Account 1 is the provider `qianfan` (display name 百度千帆); account *n* is `qianfan-<slug>`, so switching accounts in the model picker is just switching provider.
 - **Automatic failover.** When an account runs out of quota, is rate-limited, or its key is refused, the request moves to the next account that has a key — before the first token is emitted. A refused account cools down for 5 minutes (configurable).
-- **Curated catalog.** 17 models (DeepSeek-V4, ERNIE, Qwen3.5, GLM, Kimi, InternVL3) with context window and max output from Baidu's model list, plus `inputModalities` for the vision models. Unknown ids still work, as text-only without thinking metadata.
-- **Thinking effort.** Models documented as deep-thinking expose the low/medium/high effort selector; the adapter forwards it as `reasoning_effort`.
+- **Curated catalog.** 18 models (DeepSeek-V4, ERNIE, MiniMax, Qwen3.5, GLM, Kimi, InternVL3) with context window and max output from Baidu's model list, plus `inputModalities` for the vision models. Unknown ids still work, as text-only without thinking metadata.
+- **Thinking metadata.** Models documented as deep-thinking are tagged; models documented to accept `reasoning_effort` also expose an effort selector, and the adapter forwards the chosen value.
 - **Live settings.** Add/remove/reorder accounts, edit keys and endpoints, pick models — applied immediately: provider routes and the model catalog are re-registered in place, no restart.
 - **Secrets stay in DSH.** Keys are stored as a DSH secret field in the profile configuration and are never echoed back to the browser; they are only ever sent to the Qianfan endpoint you configured.
 
@@ -44,9 +44,9 @@ The settings page talks to a same-origin host route (`/api/qianfan-accounts`); n
 
 ## Models
 
-The catalog follows Baidu's public model list (updated 2026-12-04). Context windows and output caps are advisory: Qianfan may change them, and an access point can have a smaller quota than the public list suggests. Unknown model ids are accepted as-is; they simply get no context/vision/thinking metadata.
+The catalog follows Baidu's public model list (updated 2026-12-14). Context windows and output caps are advisory: Qianfan may change them, and an access point can have a smaller quota than the public list suggests. Unknown model ids are accepted as-is; they simply get no context/vision/thinking metadata.
 
-Vision models (`internvl3-38b`, `deepseek-v4.1-flash-1017`) accept images pasted into the composer. Other models are declared text-only, so the composer will not attach images to them.
+Vision models (`internvl3-38b`, `deepseek-v4.1-flash-1214`, `deepseek-v4.1-flash-1017`, `deepseek-v4.1-flash`) accept images pasted into the composer. Other models are declared text-only, so the composer will not attach images to them.
 
 ## Images and files
 
