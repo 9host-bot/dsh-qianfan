@@ -1,6 +1,6 @@
 {
   "name": "dsh-qianfan",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Baidu Qianfan (百度千帆) Token Plan provider for DeepSeek Harness: OpenAI-compatible routes, a curated model catalog with vision and thinking metadata, and multi-account settings.",
   "keywords": [
     "dsh",
@@ -44,7 +44,7 @@
     "test": "node test/run.mjs && node test/client-load.cjs && node test/host-load.mjs"
   },
   "engines": {
-    "dsh": ">=0.3.0-rc.2 <0.4.0-0"
+    "dsh": ">=0.3.0-rc.4 <0.4.0-0"
   },
   "dsh": {
     "bundle": {
