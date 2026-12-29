@@ -366,15 +366,17 @@ export function apply(ctx, config) {
       const ids = providerIdsFor(accounts)
       const described = await Promise.all(accounts.map(async (account, index) => {
         let hasKey = account.apiKey.length > 0
+        let keyLength = account.apiKey.length
         let source = hasKey ? 'account' : 'none'
         if (!hasKey && index === 0) {
           const fallback = await fallbackApiKey().catch(() => '')
           if (fallback.length > 0) {
             hasKey = true
+            keyLength = fallback.length
             source = 'default'
           }
         }
-        return { ...describeAccount(account, index, ids[index]), source }
+        return { ...describeAccount(account, index, ids[index]), hasKey, keyLength, source }
       }))
       return {
         ok: true,
