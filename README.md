@@ -15,11 +15,12 @@ Qianfan's Token Plan gateway is OpenAI-compatible, and this plugin wires it into
 - **Curated catalog.** 18 models (DeepSeek-V4, ERNIE, MiniMax, Qwen3.5, GLM, Kimi, InternVL3) with context window and max output from Baidu's model list, plus `inputModalities` for the vision models. Unknown ids still work, as text-only without thinking metadata.
 - **Thinking metadata.** Models documented as deep-thinking are tagged; models documented to accept `reasoning_effort` also expose an effort selector, and the adapter forwards the chosen value.
 - **Live settings.** Add/remove/reorder accounts, edit keys and endpoints, pick models — applied immediately: provider routes and the model catalog are re-registered in place, no restart.
+- **DSH 0.4 call binding.** `prepareCall` snapshots the globals and account ladder when a call is prepared, so a settings edit cannot pair model metadata from one generation with an endpoint from another. Stop sequences use the 0.4 `string[]` contract.
 - **Secrets stay in DSH.** Keys are stored as a DSH secret field in the profile configuration and are never echoed back to the browser; they are only ever sent to the Qianfan endpoint you configured.
 
 ## Requirements
 
-- DSH `0.3.0-rc.4` and later `0.3.x` builds (verified on `0.3.0-rc.4`).
+- DSH `0.4.0-rc.1` and later `0.4.x` builds (`engines.dsh: ^0.4.0-rc.1`; verified on `0.4.0-rc.1`).
 - A Qianfan Token Plan subscription and its API key (千帆控制台 → Token Plan → 我的订阅).
 
 ## Install

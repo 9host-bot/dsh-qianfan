@@ -284,9 +284,29 @@ export class QianfanAdapter extends LlmAdapter {
     }
   }
 
+  /**
+   * Bind the model metadata, globals and account ladder at prepare time, so a
+   * settings edit between prepare and dispatch cannot mix two generations.
+   */
+  async prepareCall(provider, model, signal) {
+    const info = await this.resolveModel(provider, model, signal)
+    const globals = this.dependencies.readGlobals()
+    const accounts = await this.dependencies.listAccounts(provider)
+    return {
+      model: info,
+      stream: options => this.#streamWith(options, { globals, accounts }),
+    }
+  }
+
   async *stream(options) {
     const globals = this.dependencies.readGlobals()
     const accounts = await this.dependencies.listAccounts(options.provider)
+    yield* this.#streamWith(options, { globals, accounts })
+  }
+
+  /** Shared body: send one already-captured generation. */
+  async *#streamWith(options, generation) {
+    const { globals, accounts } = generation
     const primary = accounts[0]
     if (primary === undefined) throw new LlmError('百度千帆没有可用的账号路由', 'INVALID_REQUEST')
     if (primary.apiKey.length === 0) {
@@ -307,7 +327,7 @@ export class QianfanAdapter extends LlmAdapter {
     const maxTokens = options.maxTokens ?? globals.maxTokens
     if (typeof maxTokens === 'number' && maxTokens > 0) body.max_tokens = maxTokens
     if (globals.sendTemperature !== false && typeof options.temperature === 'number') body.temperature = options.temperature
-    if (typeof options.stop === 'string') body.stop = options.stop
+    if (Array.isArray(options.stop) && options.stop.length > 0) body.stop = options.stop
     const known = describeModel(options.model)
     if (known.efforts !== undefined && globals.sendReasoningEffort !== false && typeof options.reasoningEffort === 'string' && options.reasoningEffort !== 'off') {
       // Only models the deep-thinking guide documents as accepting

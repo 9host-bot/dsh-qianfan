@@ -1,4 +1,4 @@
-// Smoke-test the Host half against the DSH 0.3.0-rc.2 service surface:
+// Smoke-test the Host half against the DSH 0.4.0-rc.1 service surface:
 // no assertUsableApiKey export, async credentials.resolve, settings-namespace
 // model discovery, and settings.mutate(ns, ops).
 import assert from 'node:assert/strict'
@@ -22,6 +22,7 @@ let adapter = null
 let discoveryNs = null
 let discovery = null
 let discoveryDisposed = false
+let accountsRoute = null
 const effects = []
 const credentials = []
 
@@ -41,7 +42,16 @@ const ctx = {
       }
     }
     if (name === 'settings') return { mutate: async () => {} }
-    if (name === 'connection') return { fetch: { register: () => () => {} } }
+    if (name === 'connection') {
+      return {
+        fetch: {
+          register: (route) => {
+            accountsRoute = route
+            return () => {}
+          },
+        },
+      }
+    }
     if (name === 'attachments') return { imageHostPath: () => undefined }
     return undefined
   },
@@ -90,4 +100,17 @@ const account = await adapter.dependencies.readAccount('qianfan')
 assert.deepEqual(credentials, ['QIANFAN_API_KEY'])
 assert.equal(account.apiKey, 'stored-key')
 assert.ok(effects.includes('qianfan: account management route'))
+assert.ok(accountsRoute !== null)
+assert.equal(accountsRoute.path, '/api/qianfan-accounts')
+assert.deepEqual(accountsRoute.methods, ['GET', 'HEAD', 'POST'])
+assert.equal(accountsRoute.requestBody, 'buffered')
+const response = await accountsRoute.fetch(new Request('http://localhost/api/qianfan-accounts', { method: 'GET' }))
+assert.equal(response.status, 200)
+const body = await response.json()
+assert.equal(body.ok, true)
+assert.equal(body.namespace, PROVIDER)
+assert.equal(body.accounts.length, 1)
+assert.equal(body.accounts[0].provider, 'qianfan')
+assert.equal(body.accounts[0].source, 'default')
+assert.ok(body.catalog.length > 0)
 console.log('host-load OK, discovery ns:', discoveryNs, 'models:', discovered.length)

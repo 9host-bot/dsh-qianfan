@@ -218,3 +218,41 @@ try {
     console.log('NOFAILOVER: no throw (BAD)')
   } catch (error) { console.log('NOFAILOVER ERROR', error.code) }
 }
+
+// ---------------------------------------------------------------------------
+// DSH 0.4: stop sequences are string[], and prepareCall freezes one generation.
+// ---------------------------------------------------------------------------
+{
+  const { default: assert } = await import('node:assert/strict')
+
+  globalThis.fetch = fakeFetch(sseResponse(textFrames))
+  chunks = []
+  for await (const chunk of adapterFor().stream({
+    provider: 'qianfan', model: 'glm-5.3', messages, stop: ['END', 'STOP'],
+  })) chunks.push(chunk)
+  assert.deepEqual(captured.body.stop, ['END', 'STOP'])
+  console.log('STOP body', JSON.stringify(captured.body.stop))
+
+  let globals = { displayName: '百度千帆', temperature: 0.7, maxTokens: 4096, sendTemperature: false, extraHeaders: {} }
+  let ladder = [{ provider: 'qianfan', apiKey: 'key-first', baseURL: 'https://first.example', models: ['glm-5.3'], name: '第一代' }]
+  const adapter = new QianfanAdapter({
+    providerIds: () => ['qianfan'],
+    readAccount: async () => ladder[0],
+    listAccounts: async () => ladder,
+    readGlobals: () => globals,
+  })
+  const prepared = await adapter.prepareCall('qianfan', 'glm-5.3')
+  const modelInfo = prepared.model
+  // Settings change after prepare: the prepared call keeps its own generation.
+  globals = { ...globals, maxTokens: 1 }
+  ladder = [{ provider: 'qianfan', apiKey: 'key-second', baseURL: 'https://second.example', models: ['glm-5.3'], name: '第二代' }]
+  globalThis.fetch = fakeFetch(sseResponse(textFrames))
+  chunks = []
+  for await (const chunk of prepared.stream({ provider: 'qianfan', model: 'glm-5.3', messages })) chunks.push(chunk)
+  assert.equal(captured.url, 'https://first.example/chat/completions')
+  assert.equal(captured.init.headers.authorization, 'Bearer key-first')
+  assert.equal(captured.body.max_tokens, 4096)
+  assert.equal(modelInfo.id, 'glm-5.3')
+  assert.ok(modelInfo.inputModalities.includes('text'))
+  console.log('PREPARE snapshot', JSON.stringify({ url: captured.url, auth: captured.init.headers.authorization, max_tokens: captured.body.max_tokens }))
+}
